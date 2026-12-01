@@ -8,7 +8,7 @@ use yii\symfonymailer\Mailer as SymfonymailerMailer;
 
 class Mailer extends SymfonymailerMailer
 {
-    public function init()
+    public function init(): void
     {
         parent::init();
     }

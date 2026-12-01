@@ -8,10 +8,15 @@ use portalium\site\models\Setting;
 
 class Module extends \yii\base\Module
 {
+    /**
+     * Font Awesome icon name (without the "fa-" prefix) shown next to the module, e.g. in the settings module list.
+     */
+    public static $icon = 'cog';
+
     public $apiRules = [];
     public $urlRules = [];
 
-    public function init()
+    public function init(): void
     {
         parent::init();
 

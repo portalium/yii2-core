@@ -8,7 +8,7 @@ class Pjax extends \yii\widgets\Pjax
     public $history = false;
     public $timeout = false;
     
-    public function init()
+    public function init(): void
     {
         parent::init();
 

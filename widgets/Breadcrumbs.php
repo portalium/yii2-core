@@ -3,7 +3,7 @@ namespace portalium\widgets;
 
 class Breadcrumbs extends \yii\widgets\Breadcrumbs
 {
-    public function init()
+    public function init(): void
     {
         parent::init();
         $this->tag = "ol";

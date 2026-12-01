@@ -25,7 +25,7 @@ trait ApplicationTrait
         ],
     ];
 
-    public function init()
+    public function init(): void
     {
         parent::init();
         Yii::trace('initialize Portalium Application', __METHOD__);
