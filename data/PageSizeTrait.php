@@ -4,26 +4,26 @@ namespace portalium\data;
 
 use Yii;
 use yii\data\Pagination;
-use yii\rest\Controller as RestController;
 use yii\web\Request;
 
 /**
  * Sets the page size of a data provider in this order:
- * the value in the URL, the value the user chose for this list before,
- * the value given by the controller, the `theme::page_size` setting.
+ * the value in the URL, the value the user chose on any list in this session,
+ * the value given by the code that built the provider, the `theme::page_size` setting (see PageSize).
+ * A size chosen in the URL is kept in the session and used by every list.
  */
 trait PageSizeTrait
 {
     /**
-     * @var string|null session key suffix for the remembered page size.
-     * Lists sharing the same key share the user's choice. Defaults to the current route.
+     * @var string|null session key suffix for a list that keeps its own page size choice.
+     * Defaults to null: the list shares the choice made on any other list.
      */
     public $pageSizeKey;
 
     /**
      * @var int upper page size limit, used when the pagination keeps Yii's default limit.
      */
-    public $maxPageSize = 100;
+    public $maxPageSize = PageSize::MAX;
 
     protected function applyPageSize()
     {
@@ -42,23 +42,18 @@ trait PageSizeTrait
             $params = $request instanceof Request ? $request->getQueryParams() : [];
         }
 
-        $session = $this->getPageSizeSession();
-        $sessionKey = 'theme::page_size::' . $this->getPageSizeKey() . '::' . $pagination->pageSizeParam;
-
-        $requested = $this->normalizePageSize($params[$pagination->pageSizeParam] ?? null);
+        $requested = PageSize::normalize($params[$pagination->pageSizeParam] ?? null);
         if ($requested !== null && empty($pagination->pageSizeLimit)) {
             // setPageSize() clamps only when a limit is set
             $requested = min($requested, $this->maxPageSize);
         }
         if ($requested !== null) {
             $pagination->setPageSize($requested, true);
-            if ($session !== null) {
-                $session->set($sessionKey, $pagination->getPageSize());
-            }
+            PageSize::remember($pagination->getPageSize(), $this->pageSizeKey);
             return;
         }
 
-        $stored = $session !== null ? $this->normalizePageSize($session->get($sessionKey)) : null;
+        $stored = PageSize::chosen($this->pageSizeKey);
         if ($stored !== null) {
             $pagination->setPageSize($stored, true);
             return;
@@ -68,49 +63,7 @@ trait PageSizeTrait
             return;
         }
 
-        $default = Yii::$app->has('setting')
-            ? $this->normalizePageSize(Yii::$app->setting->getValue('theme::page_size'))
-            : null;
-        $pagination->setPageSize($default ?? $pagination->defaultPageSize, true);
-    }
-
-    /**
-     * @param mixed $value
-     * @return int|null positive integer, or null when the value is not a valid page size
-     */
-    protected function normalizePageSize($value)
-    {
-        if (is_int($value)) {
-            return $value >= 1 ? $value : null;
-        }
-        if (!is_string($value) || !ctype_digit($value)) {
-            return null;
-        }
-
-        $value = (int) $value;
-        return $value >= 1 ? $value : null;
-    }
-
-    /**
-     * REST requests do not keep the page size in the session.
-     * @return \yii\web\Session|null
-     */
-    protected function getPageSizeSession()
-    {
-        if (!Yii::$app->has('session') || Yii::$app->controller instanceof RestController) {
-            return null;
-        }
-
-        return Yii::$app->getSession();
-    }
-
-    protected function getPageSizeKey()
-    {
-        if ($this->pageSizeKey !== null) {
-            return $this->pageSizeKey;
-        }
-
-        return Yii::$app->controller !== null ? Yii::$app->controller->getRoute() : '';
+        $pagination->setPageSize(PageSize::setting() ?? $pagination->defaultPageSize, true);
     }
 
     /**

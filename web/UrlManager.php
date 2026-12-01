@@ -4,7 +4,7 @@ namespace portalium\web;
 
 class UrlManager extends \yii\web\UrlManager
 {
-    public function init()
+    public function init(): void
     {
         parent::init();
     }

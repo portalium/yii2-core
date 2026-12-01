@@ -8,7 +8,7 @@ class GridView extends \yii\grid\GridView
 {
     use PagerTrait;
 
-    public function init()
+    public function init(): void
     {
         parent::init();
         $this->initPager();
